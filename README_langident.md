@@ -43,21 +43,28 @@ The score represents the model’s confidence (as a probability) in the detected
 
 ```python
 LangIdentPipeline(
-    model_id: Optional[str] = None,       # Specific model file (auto-detects latest if None)
+    model_id: Optional[str] = None,       # Specific model file (None: see below)
     repo_id: str = "impresso-project/impresso-floret-langident",
-    revision: str = "main",               # Repository revision/branch/tag
+    revision: Optional[str] = None,       # Repository revision/branch/tag
     local_files_only: bool = False        # Use only cached files (offline mode)
 )
 ```
 
+By default, the pipeline uses a pinned model file and repository commit (`DEFAULT_MODEL_ID`,
+`DEFAULT_REVISION`), so a newly published model does not change your results. If you pass a
+`revision` or another `repo_id` without a `model_id`, the newest model found there is used.
+
 **Examples:**
 
 ```python
-# Use default settings (auto-detect latest model)
+# Use default settings (pinned model version)
 pipeline = LangIdentPipeline()
 
 # Use specific model version
 pipeline = LangIdentPipeline(model_id="langident-v1.2.3.bin")
+
+# Use the newest model on the main branch
+pipeline = LangIdentPipeline(revision="main")
 
 # Offline mode - use only cached files (no network access)
 pipeline = LangIdentPipeline(local_files_only=True)
@@ -90,7 +97,7 @@ result = pipeline("Text to identify")
 **Requirements:**
 
 - Cache must be pre-populated (run once with `local_files_only=False` to download models)
-- For auto-detection of the latest model, the model files must be cached
+- With an explicit `revision`, the model files of that revision must be cached
 - Alternatively, specify an explicit `model_id` parameter to use a specific cached model
 
 ---
