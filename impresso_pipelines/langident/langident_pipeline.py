@@ -15,13 +15,19 @@ from huggingface_hub import hf_hub_download, list_repo_files, scan_cache_dir
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_REPO_ID = "impresso-project/impresso-floret-langident"
+# Used when neither a model nor a revision is requested, so that a newly published
+# model does not change results without a new release of this package.
+DEFAULT_MODEL_ID = "langident-v1.0.0.bin"
+
 
 class LangIdentPipeline:
     """
     Pipeline for language identification using a pre-trained floret model
 
     The pipeline automatically downloads and caches models from Hugging Face Hub.
-    If no specific model is provided, it will use the latest version available.
+    By default, it uses the model version pinned in ``DEFAULT_MODEL_ID``. To use the
+    newest published model, pass ``revision="main"``.
 
     Example:
         >>> pipeline = LangIdentPipeline()
@@ -33,8 +39,8 @@ class LangIdentPipeline:
     def __init__(
         self,
         model_id: Optional[str] = None,
-        repo_id: str = "impresso-project/impresso-floret-langident",
-        revision: str = "main",
+        repo_id: str = DEFAULT_REPO_ID,
+        revision: Optional[str] = None,
         local_files_only: bool = False,
     ) -> None:
         """
@@ -42,15 +48,22 @@ class LangIdentPipeline:
 
         Args:
             model_id: Specific model file to use (e.g., "langident-v1.2.3.bin").
-                If None, automatically selects the newest available model.
+                If None and a revision or another repository is given, the newest
+                model there is selected. Otherwise DEFAULT_MODEL_ID is used.
             repo_id: Hugging Face repository ID containing the models.
             revision: Git revision of the repository (branch, tag, or commit).
+                If None, "main" is used.
             local_files_only: If True, only use cached files without network
                 access (default: False).
 
         Raises:
             ValueError: If no model files are found in the repository.
         """
+        if model_id is None and revision is None and repo_id == DEFAULT_REPO_ID:
+            model_id = DEFAULT_MODEL_ID
+        if revision is None:
+            revision = "main"
+
         if model_id is None:
             logger.info(f"No model specified, fetching latest from {repo_id}")
 
