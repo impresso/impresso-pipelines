@@ -19,6 +19,9 @@ DEFAULT_REPO_ID = "impresso-project/impresso-floret-langident"
 # Used when neither a model nor a revision is requested, so that a newly published
 # model does not change results without a new release of this package.
 DEFAULT_MODEL_ID = "langident-v1.0.0.bin"
+# Commit of the tag v1.0.0. The commit hash cannot be moved, and it is also found
+# offline in caches that were filled from this commit under the name "main".
+DEFAULT_REVISION = "48df7e6221b225a5e1bafbfc0a555119c9cce866"
 
 
 class LangIdentPipeline:
@@ -26,8 +29,8 @@ class LangIdentPipeline:
     Pipeline for language identification using a pre-trained floret model
 
     The pipeline automatically downloads and caches models from Hugging Face Hub.
-    By default, it uses the model version pinned in ``DEFAULT_MODEL_ID``. To use the
-    newest published model, pass ``revision="main"``.
+    By default, it uses the model pinned in ``DEFAULT_MODEL_ID`` and
+    ``DEFAULT_REVISION``. To use the newest published model, pass ``revision="main"``.
 
     Example:
         >>> pipeline = LangIdentPipeline()
@@ -52,7 +55,8 @@ class LangIdentPipeline:
                 model there is selected. Otherwise DEFAULT_MODEL_ID is used.
             repo_id: Hugging Face repository ID containing the models.
             revision: Git revision of the repository (branch, tag, or commit).
-                If None, "main" is used.
+                If None, DEFAULT_REVISION is used for the default model and
+                "main" for any other model or repository.
             local_files_only: If True, only use cached files without network
                 access (default: False).
 
@@ -61,6 +65,7 @@ class LangIdentPipeline:
         """
         if model_id is None and revision is None and repo_id == DEFAULT_REPO_ID:
             model_id = DEFAULT_MODEL_ID
+            revision = DEFAULT_REVISION
         if revision is None:
             revision = "main"
 

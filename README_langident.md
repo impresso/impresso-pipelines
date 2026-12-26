@@ -50,9 +50,9 @@ LangIdentPipeline(
 )
 ```
 
-By default, the pipeline uses a pinned model version (`DEFAULT_MODEL_ID`), so a newly
-published model does not change your results. If you pass a `revision` or another `repo_id`
-without a `model_id`, the newest model found there is used.
+By default, the pipeline uses a pinned model file and repository commit (`DEFAULT_MODEL_ID`,
+`DEFAULT_REVISION`), so a newly published model does not change your results. If you pass a
+`revision` or another `repo_id` without a `model_id`, the newest model found there is used.
 
 **Examples:**
 

@@ -1,5 +1,7 @@
 """Which model is loaded by default. Offline: the Hugging Face calls are replaced."""
 
+from functools import partial
+
 import pytest
 
 from impresso_pipelines.langident import langident_pipeline as module
@@ -25,7 +27,7 @@ def requested(monkeypatch):
 def test_default_is_pinned(requested):
     LangIdentPipeline()
     LangIdentPipeline(local_files_only=True)
-    expected = (module.DEFAULT_REPO_ID, module.DEFAULT_MODEL_ID, "main")
+    expected = (module.DEFAULT_REPO_ID, module.DEFAULT_MODEL_ID, module.DEFAULT_REVISION)
     assert requested == [expected, expected]
 
 
@@ -43,3 +45,23 @@ def test_other_repository_selects_its_newest_model(requested):
 def test_explicit_model(requested):
     LangIdentPipeline(model_id="langident-v1.1.0.bin", revision="v1.1.0")
     assert requested[0][1:] == ("langident-v1.1.0.bin", "v1.1.0")
+
+
+def test_default_loads_offline_from_a_cache_filled_as_main(tmp_path, monkeypatch):
+    """Existing caches know the pinned commit only under the name "main"."""
+    repo = tmp_path / ("models--" + module.DEFAULT_REPO_ID.replace("/", "--"))
+    snapshot = repo / "snapshots" / module.DEFAULT_REVISION
+    snapshot.mkdir(parents=True)
+    (snapshot / module.DEFAULT_MODEL_ID).write_bytes(b"model")
+    (repo / "refs").mkdir()
+    (repo / "refs" / "main").write_text(module.DEFAULT_REVISION)
+
+    loaded = []
+    monkeypatch.setattr(
+        module,
+        "hf_hub_download",
+        partial(module.hf_hub_download, cache_dir=str(tmp_path)),
+    )
+    monkeypatch.setattr(module.floret, "load_model", loaded.append)
+    LangIdentPipeline(local_files_only=True)
+    assert loaded == [str(snapshot / module.DEFAULT_MODEL_ID)]
